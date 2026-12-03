@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Sprout — grow a word, one letter at a time</title>
+<style>
+  :root {
+    --cream: #faf6ec;
+    --ink: #2c4a2b;
+    --green: #3f7d3a;
+    --green-soft: #58a34c;
+    --leaf: #6db85e;
+    --terra: #c96f4a;
+    --gold: #f5c542;
+    --red: #e05252;
+    --amber: #d99a2b;
+    --card: #fffdf6;
+    --line: #d8cfb8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  }
+  #app { max-width: 720px; margin: 0 auto; padding: 10px 16px 20px; }
+  .screen[hidden] { display: none; }
+
+  /* ---------- shared ---------- */
+  h1 { font-size: 34px; margin: 2px 0 0; letter-spacing: 1px; }
+  h1 .leaf-word { color: var(--green); }
+  .tagline { font-size: 17px; margin: 4px 0 0; color: #5a6b52; }
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 26px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: #356b31; }
+  .btn-secondary { background: var(--terra); color: #fff; }
+  .btn-secondary:hover { background: #b25f3d; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 2px solid var(--line);
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+
+  /* ---------- how-to ---------- */
+  .howto-wrap { text-align: center; }
+  .howto-card {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 18px;
+    margin: 12px auto;
+    text-align: left;
+    max-width: 700px;
+    display: flex;
+    gap: 26px;
+  }
+  .howto-col { flex: 1; min-width: 0; }
+  #sprout-howto svg { width: 84px; height: 112px; }
+  .howto-card p, .howto-card li { font-size: 15px; line-height: 1.45; }
+  .howto-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--green); }
+  .howto-card p, .howto-card li { font-size: 15px; line-height: 1.45; margin: 5px 0; }
+  .howto-card ul { padding-left: 20px; }
+  .howto-card kbd {
+    background: #efe9d8;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-weight: 700;
+  }
+  .twist {
+    background: #eef5e4;
+    border: 2px dashed var(--green-soft);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 10px auto;
+    max-width: 640px;
+  }
+  .twist b { color: var(--green); }
+
+  /* ---------- HUD ---------- */
+  #screen-play { padding-top: 18px; }
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .hud-score { font-size: 22px; font-weight: 800; white-space: nowrap; }
+  .hud-score small { font-size: 13px; font-weight: 600; color: #5a6b52; display: block; }
+  .hud-lives { display: flex; gap: 3px; align-items: center; }
+  .time-wrap { flex: 1; }
+  .time-bar {
+    height: 12px;
+    background: #e7dfc9;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .time-fill { height: 100%; background: var(--green-soft); border-radius: 6px; transition: width 0.25s linear; }
+  .time-fill.warn { background: var(--amber); }
+  .time-fill.low { background: var(--red); animation: pulse 0.6s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.55; } }
+  .time-text { font-size: 15px; font-weight: 700; text-align: right; }
+
+  /* ---------- play area ---------- */
+  .play-grid { display: flex; gap: 10px; align-items: flex-start; }
+  .sprout-box {
+    flex: 0 0 120px;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 6px 0 0;
+    text-align: center;
+  }
+  .sprout-box .cap { font-size: 12px; color: #5a6b52; padding-bottom: 6px; }
+  .word-col { flex: 1; min-width: 0; }
+  #word-wrap { position: relative; padding-top: 8px; }
+  #word-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 64px;
+  }
+  .tile {
+    width: 56px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 800;
+    background: var(--card);
+    border: 2px solid var(--green);
+    border-radius: 10px;
+    box-shadow: 0 2px 0 var(--line);
+  }
+  .gap {
+    width: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 6px;
+    color: transparent;
+    font-size: 18px;
+    font-weight: 800;
+    user-select: none;
+  }
+  .gap:hover { background: #eef5e4; color: var(--green-soft); }
+  .gap.cursor { background: #dcefd4; color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+  .gap.hint { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber); }
+  .grows-line { text-align: center; font-size: 15px; color: #5a6b52; margin-top: 6px; }
+  .message {
+    min-height: 26px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 8px 0 4px;
+  }
+  .message.good { color: var(--green); }
+  .message.bad { color: var(--red); }
+  .message.info { color: #5a6b52; }
+  .score-pop {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--green);
+    animation: floatup 1.1s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes floatup {
+    from { opacity: 1; transform: translate(-50%, 0); }
+    to { opacity: 0; transform: translate(-50%, -26px); }
+  }
+  #rack {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 14px 0 6px;
+    flex-wrap: wrap;
+  }
+  .rack-tile {
+    width: 56px;
+    height: 60px;
+    font-size: 30px;
+    font-weight: 800;
+    font-family: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--line);
+    border-bottom-width: 4px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .rack-tile:hover { border-color: var(--green-soft); }
+  .rack-tile.selected {
+    border-color: var(--green);
+    background: #e6f2df;
+    transform: translateY(-6px);
+    box-shadow: 0 4px 0 #cfe3c2;
+  }
+  .rack-tile.hint { border-color: var(--amber); box-shadow: 0 0 0 2px #f5e2b8; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .twist-line { text-align: center; font-size: 14px; color: var(--green); font-weight: 700; margin: 12px 0 0; }
+  .hint-note { text-align: center; font-size: 13px; color: #8a937f; margin-top: 6px; }
+  #word-wrap.shake { animation: shake 0.4s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  /* ---------- end ---------- */
+  .end-wrap { text-align: center; padding-top: 48px; }
+  .end-wrap h2 { font-size: 32px; margin: 10px 0 0; }
+  .end-score { font-size: 56px; font-weight: 800; color: var(--green); line-height: 1.1; }
+  .end-score small { font-size: 16px; color: #5a6b52; display: block; font-weight: 600; }
+  .end-chain-box {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 18px auto;
+    max-width: 560px;
+  }
+  .end-chain-box .label { font-size: 15px; font-weight: 700; color: #5a6b52; margin-bottom: 8px; }
+  #end-chain { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+  .chain-word {
+    font-size: 19px;
+    font-weight: 800;
+    background: #eef5e4;
+    border: 2px solid var(--green-soft);
+    border-radius: 8px;
+    padding: 4px 10px;
+  }
+  .chain-arrow { color: var(--green-soft); font-weight: 800; }
+  .end-actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 34px; }
+    .howto-card { flex-direction: column; gap: 0; }
+    .tile { width: 42px; height: 50px; font-size: 28px; }
+    .rack-tile { width: 44px; height: 48px; font-size: 24px; }
+    .play-grid { flex-direction: column; }
+    .sprout-box { flex: none; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- How to play -->
+  <section id="screen-howto" class="screen howto-wrap">
+    <div id="sprout-howto"></div>
+    <h1>WORD <span class="leaf-word">SPROUT</span></h1>
+    <p class="tagline">Grow a word, one letter at a time.</p>
+    <div class="twist">
+      <b>The twist:</b> your word is a sprout. Plant <b>exactly one letter</b>
+      from your rack into any gap — the word must stay real, so it <b>grows one
+      letter longer</b> each time. CAT &rarr; CART &rarr; CRATE &rarr;
+      CREATE&hellip; How tall can you grow it?
+    </div>
+    <div class="howto-card">
+      <div class="howto-col">
+        <h2>How to play</h2>
+        <ul>
+          <li>You start with a 3-letter seed word and 7 rack letters.</li>
+          <li>Click a rack letter, then a gap. A real word grows:
+              <b>+10 points per letter</b>, rare letters pay extra, and
+              <b>+5 seconds</b>.</li>
+          <li>A word that is not real costs <b>1 life</b>. You have 3 lives.</li>
+          <li>Stuck? <b>Harvest</b> the sprout to bank a bonus and plant a fresh seed.</li>
+          <li><b>Hint</b> shows one possible next word for 15 points.</li>
+          <li>90 seconds on the clock. Grow the longest chain you can.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <h2>Controls</h2>
+        <p><b>Mouse:</b> click a rack tile, then click a gap. Or click a gap first,
+           then a rack tile.</p>
+        <p><b>Keyboard:</b> type a letter to pick it, <kbd>&larr;</kbd>
+           <kbd>&rarr;</kbd> to move the gap, <kbd>Enter</kbd> to plant,
+           <kbd>H</kbd> hint, <kbd>P</kbd> harvest, <kbd>Backspace</kbd> clear.</p>
+      </div>
+    </div>
+    <button id="btn-start" class="btn btn-primary" type="button">Start growing</button>
+  </section>
+
+  <!-- Play -->
+  <section id="screen-play" class="screen" hidden>
+    <div class="hud">
+      <div class="hud-score"><small>SCORE</small><span id="hud-score">0</span></div>
+      <div class="hud-lives" id="hud-lives"></div>
+      <div class="time-wrap">
+        <div class="time-bar"><div id="hud-time-fill" class="time-fill" style="width:75%"></div></div>
+        <div class="time-text" id="hud-time-text">90s</div>
+      </div>
+    </div>
+    <div class="play-grid">
+      <div class="sprout-box">
+        <div id="sprout"></div>
+        <div class="cap">your sprout</div>
+      </div>
+      <div class="word-col">
+        <div id="word-wrap">
+          <div id="word-row"></div>
+        </div>
+        <div class="grows-line" id="grows-line"></div>
+        <div class="message info" id="message"></div>
+      </div>
+    </div>
+    <div id="rack"></div>
+    <div class="actions">
+      <button id="btn-hint" class="btn btn-ghost" type="button">Hint (−15)</button>
+      <button id="btn-harvest" class="btn btn-secondary" type="button">Harvest sprout</button>
+      <button id="btn-howto" class="btn btn-ghost" type="button">How to play</button>
+    </div>
+    <p class="twist-line">The twist: plant one letter and the word grows one letter longer — CAT &rarr; CRATE &rarr; CREATE.</p>
+    <p class="hint-note">Click a rack letter, then click a gap — or type a letter and press Enter.</p>
+  </section>
+
+  <!-- Game over -->
+  <section id="screen-end" class="screen end-wrap" hidden>
+    <h2 id="end-reason">Time&rsquo;s up!</h2>
+    <div class="end-score"><small>FINAL SCORE</small><span id="end-score">0</span></div>
+    <div class="end-chain-box">
+      <div class="label" id="end-chain-label">Best chain</div>
+      <div id="end-chain"></div>
+    </div>
+    <div class="end-actions">
+      <button id="btn-again" class="btn btn-primary" type="button">Play again</button>
+      <button id="btn-howto-2" class="btn btn-ghost" type="button">How to play</button>
+    </div>
+  </section>
+
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

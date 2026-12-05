@@ -67,6 +67,19 @@ export function renderHud(state) {
     }
     lives.innerHTML = html;
   }
+  const combo = document.getElementById('hud-combo');
+  if (combo) {
+    const mult = Math.min(
+      CONFIG.maxMultiplier,
+      1 + Math.floor(state.combo / CONFIG.comboStep),
+    );
+    if (state.combo >= CONFIG.comboStep) {
+      combo.hidden = false;
+      combo.textContent = 'COMBO ×' + mult;
+    } else {
+      combo.hidden = true;
+    }
+  }
   const fill = document.getElementById('hud-time-fill');
   const text = document.getElementById('hud-time-text');
   if (fill) {
@@ -82,6 +95,9 @@ export function renderHud(state) {
 export function renderWord(state) {
   const row = document.getElementById('word-row');
   if (!row) return;
+  // Long words shrink their tiles so the row still fits the screen.
+  row.className =
+    state.word.length >= 11 ? 'len-11' : state.word.length >= 9 ? 'len-9' : '';
   row.innerHTML = '';
   const word = state.word;
   for (let pos = 0; pos <= word.length; pos++) {
@@ -107,6 +123,24 @@ export function renderWord(state) {
       state.growsCount > 0
         ? state.growsCount + (state.growsCount === 1 ? ' way' : ' ways') + ' to grow'
         : 'No more grows — harvest this sprout!';
+  }
+  // Chain strip: every word grown in this sprout, so the climb is visible.
+  const strip = document.getElementById('chain-strip');
+  if (strip) {
+    strip.innerHTML = '';
+    state.chain.forEach((word, i) => {
+      if (i > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'chain-arrow-sm';
+        arrow.textContent = '→';
+        strip.appendChild(arrow);
+      }
+      const chip = document.createElement('span');
+      chip.className =
+        'chain-chip' + (i === state.chain.length - 1 ? ' current' : '');
+      chip.textContent = word;
+      strip.appendChild(chip);
+    });
   }
   const sprout = document.getElementById('sprout');
   if (sprout) {
@@ -182,6 +216,16 @@ export function renderEnd(state) {
       label.textContent =
         'Best chain: ' + state.bestChain.length + ' words';
     }
+  }
+  const stats = document.getElementById('end-stats');
+  if (stats) {
+    stats.textContent =
+      state.totalGrows +
+      ' grows · best streak ' +
+      state.bestCombo +
+      ' · longest word ' +
+      state.longestWord +
+      ' letters';
   }
 }
 

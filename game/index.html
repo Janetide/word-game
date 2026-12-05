@@ -29,9 +29,9 @@
   .screen[hidden] { display: none; }
 
   /* ---------- shared ---------- */
-  h1 { font-size: 34px; margin: 2px 0 0; letter-spacing: 1px; }
+  h1 { font-size: 34px; margin: 0; letter-spacing: 1px; }
   h1 .leaf-word { color: var(--green); }
-  .tagline { font-size: 17px; margin: 4px 0 0; color: #5a6b52; }
+  .tagline { font-size: 17px; margin: 2px 0 0; color: #5a6b52; }
   .btn {
     display: inline-block;
     border: none;
@@ -60,18 +60,18 @@
     background: var(--card);
     border: 2px solid var(--line);
     border-radius: 16px;
-    padding: 12px 18px;
-    margin: 12px auto;
+    padding: 8px 16px;
+    margin: 10px auto;
     text-align: left;
     max-width: 700px;
     display: flex;
-    gap: 26px;
+    gap: 20px;
   }
   .howto-col { flex: 1; min-width: 0; }
-  #sprout-howto svg { width: 84px; height: 112px; }
+  #sprout-howto svg { width: 64px; height: 86px; }
   .howto-card p, .howto-card li { font-size: 15px; line-height: 1.45; }
-  .howto-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--green); }
-  .howto-card p, .howto-card li { font-size: 15px; line-height: 1.45; margin: 5px 0; }
+  .howto-card h2 { margin: 0 0 6px; font-size: 20px; color: var(--green); }
+  .howto-card p, .howto-card li { font-size: 15px; line-height: 1.45; margin: 4px 0; }
   .howto-card ul { padding-left: 20px; }
   .howto-card kbd {
     background: #efe9d8;
@@ -86,10 +86,10 @@
     background: #eef5e4;
     border: 2px dashed var(--green-soft);
     border-radius: 12px;
-    padding: 8px 12px;
+    padding: 6px 10px;
     font-size: 15px;
     line-height: 1.45;
-    margin: 10px auto;
+    margin: 8px auto;
     max-width: 640px;
   }
   .twist b { color: var(--green); }
@@ -104,6 +104,16 @@
   }
   .hud-score { font-size: 22px; font-weight: 800; white-space: nowrap; }
   .hud-score small { font-size: 13px; font-weight: 600; color: #5a6b52; display: block; }
+  .hud-combo {
+    background: var(--gold);
+    color: #6b4d00;
+    font-size: 15px;
+    font-weight: 800;
+    border-radius: 20px;
+    padding: 4px 12px;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 #d9a91f;
+  }
   .hud-lives { display: flex; gap: 3px; align-items: center; }
   .time-wrap { flex: 1; }
   .time-bar {
@@ -166,6 +176,35 @@
   .gap.cursor { background: #dcefd4; color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
   .gap.hint { box-shadow: inset 0 0 0 2px var(--amber); color: var(--amber); }
   .grows-line { text-align: center; font-size: 15px; color: #5a6b52; margin-top: 6px; }
+  .chain-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 8px;
+    min-height: 26px;
+  }
+  .chain-chip {
+    font-size: 14px;
+    font-weight: 700;
+    background: #eef5e4;
+    border: 1.5px solid var(--green-soft);
+    border-radius: 7px;
+    padding: 2px 8px;
+    color: var(--ink);
+  }
+  .chain-chip.current {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .chain-arrow-sm { color: var(--green-soft); font-weight: 800; font-size: 13px; }
+  /* Long words shrink their tiles so the row still fits. */
+  #word-row.len-9 .tile { width: 44px; height: 52px; font-size: 28px; }
+  #word-row.len-9 .gap { width: 8px; }
+  #word-row.len-11 .tile { width: 36px; height: 44px; font-size: 22px; }
+  #word-row.len-11 .gap { width: 6px; }
   .message {
     min-height: 26px;
     text-align: center;
@@ -256,6 +295,7 @@
   }
   .chain-arrow { color: var(--green-soft); font-weight: 800; }
   .end-actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  .end-stats { font-size: 16px; font-weight: 700; color: #5a6b52; margin: 4px 0 10px; }
 
   @media (max-width: 560px) {
     h1 { font-size: 34px; }
@@ -290,6 +330,7 @@
               <b>+10 points per letter</b>, rare letters pay extra, and
               <b>+5 seconds</b>.</li>
           <li>A word that is not real costs <b>1 life</b>. You have 3 lives.</li>
+          <li>Grow <b>3 in a row</b> for a <b>×2 combo</b> (6 for ×3); reach <b>6 letters to bloom +25</b>, 8 for +50, 10 for +100.</li>
           <li>Stuck? <b>Harvest</b> the sprout to bank a bonus and plant a fresh seed.</li>
           <li><b>Hint</b> shows one possible next word for 15 points.</li>
           <li>90 seconds on the clock. Grow the longest chain you can.</li>
@@ -311,6 +352,7 @@
   <section id="screen-play" class="screen" hidden>
     <div class="hud">
       <div class="hud-score"><small>SCORE</small><span id="hud-score">0</span></div>
+      <div class="hud-combo" id="hud-combo" hidden>COMBO ×2</div>
       <div class="hud-lives" id="hud-lives"></div>
       <div class="time-wrap">
         <div class="time-bar"><div id="hud-time-fill" class="time-fill" style="width:75%"></div></div>
@@ -327,6 +369,7 @@
           <div id="word-row"></div>
         </div>
         <div class="grows-line" id="grows-line"></div>
+        <div class="chain-strip" id="chain-strip"></div>
         <div class="message info" id="message"></div>
       </div>
     </div>
@@ -348,6 +391,7 @@
       <div class="label" id="end-chain-label">Best chain</div>
       <div id="end-chain"></div>
     </div>
+    <div class="end-stats" id="end-stats"></div>
     <div class="end-actions">
       <button id="btn-again" class="btn btn-primary" type="button">Play again</button>
       <button id="btn-howto-2" class="btn btn-ghost" type="button">How to play</button>

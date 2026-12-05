@@ -18,13 +18,17 @@ before the 90 seconds run out?
 
 - A valid grow scores **10 points per letter** (rare letters pay extra) and
   adds **+5 seconds**; the sprout grows a leaf.
+- Grow **3 in a row** for a **×2 combo** (6 in a row for ×3) — a mistake or a
+  harvest breaks it. First time a sprout reaches **6 letters it blooms
+  (+25)**, 8 letters full bloom (+50), 10 letters towering bloom (+100).
 - A word that is not real costs **1 life** (3 lives). The rack always holds
   at least one letter that can grow the current word.
 - Stuck? **Harvest** the sprout to bank a chain bonus and plant a fresh seed.
-- **Hint** shows one possible next word for 15 points.
-- The dictionary holds ~23,700 words; every game starts on a 3-letter seed
-  whose longest grow chain reaches at least 6 words (up to 8), so a sprout
-  can genuinely grow far.
+- **Hint** shows one possible next word for 15 points — always a move you can
+  actually play.
+- The dictionary holds ~35,300 words; every game starts on a 3-letter seed
+  whose longest grow chain reaches at least 6 words (up to 10 — LOG can grow
+  all the way to CHOREOLOGIES), so a sprout can genuinely grow far.
 
 ## Controls
 

@@ -27,6 +27,11 @@ export function createGame(seed) {
     over: false,
     overReason: '',
     scorePop: null, // { text } shown floating over the word
+    combo: 0, // grows in a row without a mistake (drives the multiplier)
+    bestCombo: 0, // longest mistake-free streak this game
+    totalGrows: 0, // successful grows this game
+    longestWord: 3, // longest word reached this game
+    milestones: new Set(), // word lengths already bloomed this sprout
   };
 }
 
@@ -78,6 +83,8 @@ function plantSeed(state) {
   state.selected = -1;
   state.cursor = -1;
   state.hintGrow = null;
+  state.combo = 0; // a fresh sprout breaks the combo
+  state.milestones = new Set();
   freshRack(state);
   refreshGrows(state);
 }
@@ -88,6 +95,9 @@ export function startGame(state) {
   state.lives = CONFIG.lives;
   state.timeLeft = CONFIG.startTime;
   state.bestChain = [];
+  state.bestCombo = 0;
+  state.totalGrows = 0;
+  state.longestWord = 3;
   state.over = false;
   state.overReason = '';
   state.message = 'Plant a letter to grow your word!';
@@ -113,6 +123,7 @@ export function tryGrow(state, letter, pos) {
   const grown = state.word.slice(0, pos) + letter + state.word.slice(pos);
   if (!growsOf(state.word).some((g) => g.word === grown)) {
     state.lives -= 1;
+    state.combo = 0; // a mistake breaks the combo
     state.message = grown + ' is not a word — a life lost!';
     state.messageKind = 'bad';
     state.selected = -1;
@@ -121,16 +132,41 @@ export function tryGrow(state, letter, pos) {
     if (state.lives <= 0) endGame(state, 'out of lives');
     return 'bad';
   }
-  const points = grown.length * 10 + (CONFIG.letterBonus[letter] || 0);
+  // Combo multiplier: every comboStep grows in a row raises it by one.
+  state.combo += 1;
+  if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+  const mult = Math.min(
+    CONFIG.maxMultiplier,
+    1 + Math.floor(state.combo / CONFIG.comboStep),
+  );
+  let points = (grown.length * 10 + (CONFIG.letterBonus[letter] || 0)) * mult;
+  // Bloom milestone: first time this sprout reaches 6 / 8 / 10 letters.
+  let bloomText = '';
+  const milestone = CONFIG.milestones[grown.length];
+  if (milestone !== undefined && !state.milestones.has(grown.length)) {
+    state.milestones.add(grown.length);
+    points += milestone;
+    bloomText =
+      ' ' + CONFIG.milestoneLabel[grown.length] + '! +' + milestone;
+  }
   state.score += points;
+  state.totalGrows += 1;
+  if (grown.length > state.longestWord) state.longestWord = grown.length;
   state.timeLeft = Math.min(CONFIG.maxTime, state.timeLeft + CONFIG.timeBonus);
   state.word = grown;
   state.chain.push(grown);
   if (state.chain.length > state.bestChain.length) {
     state.bestChain = state.chain.slice();
   }
-  state.scorePop = { text: '+' + points };
-  state.message = grown + ' — nice grow! +' + points + ' points, +5s';
+  state.scorePop = { text: '+' + points + (mult > 1 ? ' ×' + mult : '') };
+  state.message =
+    grown +
+    ' — nice grow! +' +
+    points +
+    ' points' +
+    (mult > 1 ? ' (combo ×' + mult + ')' : '') +
+    bloomText +
+    ', +5s';
   state.messageKind = 'good';
   state.selected = -1;
   state.cursor = -1;
@@ -159,6 +195,8 @@ export function harvest(state) {
 }
 
 // Reveal one possible next word. Costs points, never below zero.
+// Prefers a grow whose letter is already on the rack, so the hinted move
+// is one the player can actually play right away.
 export function hint(state) {
   if (state.screen !== 'play' || state.over) return null;
   const grows = commonGrowsOf(state.word);
@@ -168,8 +206,10 @@ export function hint(state) {
     state.messageKind = 'info';
     return null;
   }
+  const inRack = pool.filter((g) => state.rack.includes(g.letter));
+  const pickPool = inRack.length ? inRack : pool;
   state.score = Math.max(0, state.score - CONFIG.hintCost);
-  const grow = pick(state.rng, pool);
+  const grow = pick(state.rng, pickPool);
   state.hintGrow = grow;
   const where =
     grow.pos === 0

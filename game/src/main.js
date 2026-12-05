@@ -154,7 +154,8 @@ setInterval(() => {
 // mid-game or end-game state so the game can be rendered for a screenshot.
 if (shot === 'play') {
   startGame(state);
-  // Script a short real game: CAT -> CATE -> CRATE -> CREATE.
+  // Script a short real game: CAT -> CATE -> CRATE -> CREATE. The third
+  // grow hits combo 3 (×2) and the 6-letter bloom (+25): 40 + 50 + 145 = 235.
   state.word = 'CAT';
   state.chain = ['CAT'];
   state.rack = ['E', 'R', 'A', 'T', 'S', 'O', 'N'];
@@ -164,16 +165,18 @@ if (shot === 'play') {
   state.rack = ['E', 'S', 'A', 'T', 'R', 'O', 'N'];
   tryGrow(state, 'E', 2); // CREATE
   state.timeLeft = 62;
-  state.score = 150;
   state.rack = ['S', 'D', 'R', 'A', 'T', 'E', 'N'];
   state.selected = -1;
   state.cursor = 2;
-  state.message = 'CREATE — nice grow! +60 points, +5s';
+  state.message = 'CREATE — nice grow! +145 points (combo ×2, blooming +25), +5s';
   state.messageKind = 'good';
   renderAll(state);
 } else if (shot === 'end') {
   startGame(state);
   state.score = 420;
+  state.totalGrows = 12;
+  state.bestCombo = 4;
+  state.longestWord = 9;
   state.bestChain = ['SUN', 'SUNG', 'SUING', 'SURING', 'SOURING', 'SCOURING', 'SCOURGING'];
   state.chain = state.bestChain.slice();
   state.word = 'SCOURGING';

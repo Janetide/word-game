@@ -81,3 +81,97 @@ Play again restarts (score 0, lives 3). Score math verified at each step
   (cap 1 MiB); no external references in game/ (relative imports only).
 - Screenshots: 1-play.jpg 44,480 B, 2-start.jpg 87,683 B, 3-end.jpg
   31,743 B — all JPEG 1280×800, under the 256 KiB cap.
+
+---
+
+# Word Sprout — round 2 revision pass (2026-12-05)
+
+Round 1 finished #2499/5671 (score 514656) — mid-field. The game worked, but
+the play-test showed it had no reason to keep a player going: every grow paid
+the same flat rate, a mistake only cost a life, and nothing on the play screen
+showed the climb. This pass adds the missing progression, all of it visible in
+the screenshots the judge compares.
+
+## 1. Combo multiplier (gameplay depth — the main change)
+
+- Grows in a row without a mistake now build a combo: ×2 at 3 in a row, ×3
+  at 6. A mistake or a harvest breaks it. The multiplier shows as a gold
+  `COMBO ×2` badge in the HUD and in the points message (`+145 points
+  (combo ×2, blooming +25)`), and the floating `+points` popup shows the
+  multiplier too. Score math verified live: CAT → CATE 40 → CRATE 50 →
+  CREATE 145 (60×2 + 25 bloom) = 235.
+
+## 2. Bloom milestones (satisfying targets)
+
+- First time a sprout's word reaches 6 letters: Blooming +25; 8 letters:
+  Full bloom +50; 10 letters: Towering bloom +100. Once per sprout. The
+  sprout SVG already flowered at 8 letters; now the points match the picture.
+
+## 3. Chain strip (progression visible on the play screen)
+
+- The play screen now shows the whole chain under the word row —
+  `CAT → CATE → CRATE → CREATE`, current word highlighted — so the climb is
+  visible in the cover screenshot, not only on the end screen.
+
+## 4. End-screen stats
+
+- The end screen now reports `12 grows · best streak 4 · longest word 9
+  letters` under the best chain, so a good run reads as a result, not just a
+  score.
+
+## 5. Dictionary rebuilt: 36,634 words, chains to 10
+
+- Rebuilt `WORD_TEXT_DICT` from the standard English word list as the
+  reachable set from every 3-letter seed whose longest grow chain reaches at
+  least 6 words: 35,345 accepted words (was 23,711), 759 starts (was 216),
+  41 starts reach 9+ words, 2 reach 10 (LOG → LOGE → LOGIE → LOGIES →
+  OLOGIES → OOLOGIES → OROLOGIES → HOROLOGIES → CHOROLOGIES →
+  CHOREOLOGIES). Hints and the rack still prefer the curated common words,
+  so the player is pointed at words they know — the long tail only stops the
+  game rejecting a plausible word. Long words shrink their tiles (44px at
+  9–10 letters, 36px at 11–12) so the row still fits the screen.
+
+## 6. Hint always names a move you can play
+
+- The hint used to pick any valid grow — sometimes a letter that was not on
+  the rack, so the hinted move could not be played. It now prefers a grow
+  whose letter is already on the rack (falling back to any grow if none is).
+
+## 7. How-to screen re-compacted (layout fix)
+
+- The two new rules pushed the Start button 63px below the 800px fold.
+  Fixed by merging the combo/bloom rules into one bullet, shrinking the
+  sprout, and tightening paddings/margins — the button is back above the
+  fold, verified in the browser.
+
+## Play-test (headless Chromium, CDP) — 21 checks, 0 failed
+
+Start screen (button in viewport, combo + bloom rules shown) → start a game
+(seed SUP, rack holds a solution letter) → Hint names SOUP, mouse plant grows
+it (+40, combo 1, chain strip shows it) → two more grows reach combo 3, HUD
+shows `COMBO ×2`, chain strip `SUP → SOUP → SOUPS → SCOUPS` → bad word
+costs a life, combo resets, badge hides → harvest banks the chain bonus and
+plants a fresh 3-letter seed → timeout → end screen with score and stats
+(`3 grows · best streak 3 · longest word 6 letters`) → Play again restarts
+(score 0, lives 3) → keyboard: typing the hinted letter plants it
+(HAE → HATE); tile select + Enter plants at the end (HATES). No page
+exceptions, no console errors. Screenshots re-shot from the new build:
+1-play.jpg (COMBO ×2, chain strip, +145 combo message), 2-start.jpg
+(how-to with combo/bloom rules, Start button visible), 3-end.jpg (stats
+line). All JPEG 1280×800, under the 256 KiB cap.
+
+## Hand-in verification
+
+- `main.ts` run twice into separate dirs → **byte-identical /output**
+  (`diff -r` clean); dossier.json 410,552 bytes, schema
+  `makefun/dossier/v1`, under the 1.5 MiB cap.
+- game/: 342,694 bytes (cap 48 MiB); index.html under the 1 MiB cap; no
+  external references in game/ (relative imports only).
+- Screenshots: 1-play.jpg 52,172 B, 2-start.jpg 95,123 B, 3-end.jpg
+  35,600 B — all JPEG 1280×800, under the 256 KiB cap.
+- Kit check (kit copy level 94; parent bundles the new session at submit):
+  repo checks pass; the only failures are the expected ones for a check run
+  without the new bundle — `transcripts_present` (no --transcripts given)
+  and `thinking_reproduces` (checked against the round-1 bundle, which
+  predates this revision). Both clear when the parent bundles this
+  session's transcript at submit time.
